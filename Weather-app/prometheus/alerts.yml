@@ -1,0 +1,119 @@
+groups:
+  - name: node_alerts
+    rules:
+
+      # 1. CPU Usage Alert
+      - alert: HighCPUUsageWarning
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 70
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU Usage (Warning) on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value | printf \"%.2f\" }}% which is above 70% threshold."
+
+      - alert: HighCPUUsageCritical
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical CPU Usage on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value | printf \"%.2f\" }}% which is above 90% threshold."
+
+      # 2. Memory Usage Alert
+      - alert: HighMemoryUsageWarning
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 70
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Memory Usage (Warning) on {{ $labels.instance }}"
+          description: "Memory usage is {{ $value | printf \"%.2f\" }}% which is above 70% threshold."
+
+      - alert: HighMemoryUsageCritical
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical Memory Usage on {{ $labels.instance }}"
+          description: "Memory usage is {{ $value | printf \"%.2f\" }}% which is above 90% threshold."
+
+      # 3. Disk Usage Alert
+      - alert: HighDiskUsageWarning
+        expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs"})) * 100 > 70
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Disk Usage (Warning) on {{ $labels.instance }}"
+          description: "Disk usage on {{ $labels.mountpoint }} is {{ $value | printf \"%.2f\" }}% which is above 70% threshold."
+
+      - alert: HighDiskUsageCritical
+        expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs"})) * 100 > 90
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical Disk Usage on {{ $labels.instance }}"
+          description: "Disk usage on {{ $labels.mountpoint }} is {{ $value | printf \"%.2f\" }}% which is above 90% threshold."
+
+      # 4. Network Traffic Alert
+      - alert: HighNetworkTrafficWarning
+        expr: rate(node_network_receive_bytes_total{device!~"lo"}[5m]) / 1024 / 1024 > 10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Inbound Network Traffic (Warning) on {{ $labels.instance }}"
+          description: "Network receive rate on {{ $labels.device }} is {{ $value | printf \"%.2f\" }} MB/s which is above 10 MB/s threshold."
+
+      - alert: HighNetworkTrafficCritical
+        expr: rate(node_network_receive_bytes_total{device!~"lo"}[5m]) / 1024 / 1024 > 50
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical Inbound Network Traffic on {{ $labels.instance }}"
+          description: "Network receive rate on {{ $labels.device }} is {{ $value | printf \"%.2f\" }} MB/s which is above 50 MB/s threshold."
+
+      # 5. Weather App Down Alert
+      - alert: WeatherAppDown
+        expr: probe_success{job="weather-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Weather App is DOWN"
+          description: "The weather app at {{ $labels.instance }} has been unreachable for more than 1 minute."
+
+      - alert: WeatherAppSlowResponse
+        expr: probe_duration_seconds{job="weather-app"} > 2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Weather App Slow Response"
+          description: "Weather app response time is {{ $value | printf \"%.2f\" }}s which is above 2 seconds."
+
+  - name: service_alerts
+    rules:
+
+      - alert: PrometheusDown
+        expr: up{job="prometheus"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus is DOWN"
+          description: "Prometheus instance {{ $labels.instance }} has been down for more than 1 minute."
+
+      - alert: NodeExporterDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node Exporter is DOWN"
+          description: "Node Exporter on {{ $labels.instance }} is unreachable. Host may be down."
